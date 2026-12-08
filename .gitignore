@@ -1,0 +1,26 @@
+# 📡 Trading signals: https://194-242-56-10.sslip.io/m/gh
+__pycache__/
+*.pyc
+*.pyo
+*_result.json
+.env
+.venv/
+venv/
+temp/
+.hermes/
+target/
+target-cold/
+backup/
+ricow.db
+ricow.db-shm
+ricow.db-wal
+**/*.rs.bk
+ricow.toml
+logs/
+run/
+risk_ack.json
+.trae/
+.workbuddy/
+tmp/
+backtests/
+.trae-html-share-packages/

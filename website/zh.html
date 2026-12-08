@@ -1,0 +1,120 @@
+<!-- 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh -->
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ricow(富牛)—— 完全本地运行的量化策略引擎</title>
+<meta name="description" content="ricow:完全本地运行的多平台量化策略引擎(回测 / Dry Run / 实盘),纯本地 CLI,无云端依赖、无遥测、无自动更新。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ricow(富牛)—— 完全本地运行的量化策略引擎">
+<meta property="og:description" content="回测 / Dry Run / 实盘,单一本地 CLI;无云端依赖、无遥测、无自动更新。">
+<meta property="og:url" content="https://ricow.xyz/zh.html">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:image" content="https://ricow.xyz/icon-512.png">
+<link rel="canonical" href="https://ricow.xyz/zh.html">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div>
+    <div class="brand"><img src="logo.svg" alt="ricow 富牛" width="44" height="44"><h1>ricow<span class="badge">富牛</span></h1></div>
+    <p class="tagline">完全本地运行的多平台量化策略引擎 —— 回测 / Dry Run / 实盘。</p>
+    <p class="accent-line">从灵感，到规则，到实盘。</p>
+  </div>
+  <div class="lang"><a href="index.html">English</a> · <strong>中文</strong></div>
+</header>
+
+<section>
+  <div class="card">
+    <p style="margin:0 0 10px"><strong>纯本地 CLI。</strong>无云端依赖、无遥测、无自动更新。密钥与数据不出你的机器。</p>
+    <ul style="margin:0">
+      <li><strong>单一二进制</strong> —— <code>ricow</code>,由 6 个 crate 的 Rust workspace 构建。</li>
+      <li><strong>策略是 Rust 原生代码</strong>,编译进二进制 —— 无脚本层、无沙箱;每个策略带机器可读清单(双语元数据 + 分组参数 schema)。</li>
+      <li><strong>只有一个配置文件</strong>:<code>ricow.toml</code>(明文,永不入 git;Unix <code>0600</code>,Windows 仅当前用户 ACL)。</li>
+      <li><strong>四档运行</strong>:回测 → Dry Run → demo(币安测试网真实下单) → 实盘(真实资金)。</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>安装</h2>
+<pre><code># Linux / macOS
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/ailenwu2000/ricow/releases/latest/download/ricow-installer.sh | sh</code></pre>
+<pre><code># Windows (PowerShell)
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/ailenwu2000/ricow/releases/latest/download/ricow-installer.ps1 | iex"</code></pre>
+  <p class="note">想用压缩包?所有平台产物(Linux x64/arm64、macOS x64/arm64、Windows x64)与 SHA256 校验和都在
+  <a href="https://github.com/ailenwu2000/ricow/releases">Releases 页</a>。也可以源码构建:<code>cargo build --release</code>。</p>
+</section>
+
+<section>
+  <h2>四档运行</h2>
+  <table>
+    <thead><tr><th>档位</th><th>命令</th><th>资金</th><th>前置</th></tr></thead>
+    <tbody>
+      <tr><td>回测</td><td><code>ricow backtest --strategy &lt;策略id&gt; --pair SOLUSDT --start 2026-03-01 --end 2026-06-01 --param k=v</code></td><td>无</td><td>零配置</td></tr>
+      <tr><td>Dry Run(本地虚拟撮合)</td><td><code>ricow start &lt;名字&gt;</code></td><td>无</td><td>零配置</td></tr>
+      <tr><td>demo(币安测试网真实下单)</td><td><code>ricow start &lt;名字&gt; --demo</code></td><td>模拟资金</td><td><code>[exchange].demo_*</code></td></tr>
+      <tr><td>实盘(主网真实资金)</td><td><code>live_enabled = true</code> + <code>ricow start &lt;名字&gt; --live --accept-risk</code></td><td>真实</td><td><code>[exchange].binance_*</code> + 首次风险确认 + Dry Run 时长门禁</td></tr>
+    </tbody>
+  </table>
+  <p class="note">demo 与实盘都真实调用交易所接口,差别只在域名(<code>demo-api</code>/<code>demo-fapi</code> vs 主网)与凭据,两套凭据互不回落。</p>
+</section>
+
+<section>
+  <h2>策略</h2>
+  <p>策略是实现 <code>Strategy</code> trait 的 Rust 类型,注册在内置 <code>ricow_strategies</code> crate 里、编译进二进制。可直跑,也可手写实例 TOML 交给 daemon 托管:</p>
+<pre><code>ricow run &lt;策略id&gt; --pair SOLUSDT --param k=v   # 直跑(Dry Run)
+ricow start &lt;名字&gt;    # daemon 托管实例($RICOW_ROOT/strategies/&lt;名字&gt;.toml)</code></pre>
+  <p class="note">内置注册表当前含 1 个策略: <code>pmm_simple_futures</code>(合约纯做市, 迁移自 hummingbot <code>pmm_simple</code>)。旧内置策略(<code>neutral_grid_futures</code> / <code>shannon_one_way_grid_futures</code> / <code>shannon_two_way_grid_futures</code> / <code>lock_grid_futures</code>)因实现缺陷已于 2026-12-14 全部下线。框架不变 —— 新增策略 = 新模块 + 注册表一行, 引擎/CLI 零改动。
+  库 API 是策略开发者与界面开发者的唯一契约: <a href="https://github.com/ailenwu2000/ricow/blob/main/specs/strategy-api.md">specs/strategy-api.md</a>。</p>
+</section>
+
+<section>
+  <h2>安全模型</h2>
+  <ul>
+    <li><strong>密钥只在本机。</strong>只有一个 <code>ricow.toml</code>(Unix <code>0600</code> / Windows 仅当前用户 ACL,已被 git 忽略);产品不代写密钥,也从不上传。</li>
+    <li><strong>实盘有多道门。</strong>实例 TOML 必须声明 <code>live_enabled = true</code>;命令行须 <code>--live --accept-risk</code>,并有首次风险确认与 Dry Run 时长门禁 —— 子进程内还会原样重跑一遍(双保险)。</li>
+    <li><strong>高危操作只能人来做。</strong>确认短语(每次实盘启动 <code>确认实盘 &lt;名字&gt;</code>;紧急停全部 <code>确认停止全部</code> / <code>确认停止全部并平仓</code>)只认<em>你本人在交互终端敲进去</em>的按键 —— 管道、脚本喂入的一律拒绝,裸 <code>y</code>/<code>yes</code>/回车也不算。</li>
+  </ul>
+</section>
+
+<section>
+  <h2>平台支持</h2>
+  <table>
+    <thead><tr><th>平台</th><th>状态</th></tr></thead>
+    <tbody>
+      <tr><td>Linux x86_64</td><td>实机验证(构建、回测、demo 测试网真实下单流程)</td></tr>
+      <tr><td>Linux arm64</td><td>由 CI 构建并发布;尚未实机跑过交易流程</td></tr>
+      <tr><td>Windows x86_64</td><td>编译与全量单元测试已由 CI 通过;尚未实机跑过交易流程</td></tr>
+      <tr><td>macOS(x86_64 / arm64)</td><td>由 CI 构建并发布;未实机验证</td></tr>
+    </tbody>
+  </table>
+  <p class="note">发布产物 ≠ 宣称支持:除 Linux x86_64 外,各平台尚未端到端跑过真实交易所流程。</p>
+</section>
+
+<section>
+  <h2>文档</h2>
+  <div class="grid">
+    <div class="card"><a href="https://github.com/ailenwu2000/ricow/blob/main/README_zh.md">README(中文)</a><br><span class="note">构建 / 配置 / 四档运行 / 网络</span></div>
+    <div class="card"><a href="https://github.com/ailenwu2000/ricow/blob/main/README.md">README (English)</a><br><span class="note">build, config, run modes, network</span></div>
+    <div class="card"><a href="https://github.com/ailenwu2000/ricow/blob/main/specs/strategy-api.md">策略 API(Rust)</a><br><span class="note">Strategy trait / 清单 / resolver / 引擎契约</span></div>
+    <div class="card"><a href="https://github.com/ailenwu2000/ricow/blob/main/CONTRIBUTING.md">贡献指南</a><br><span class="note">构建、测试纪律、PR 流程</span></div>
+  </div>
+  <p class="note" style="margin-top:12px">问题与建议:<a href="https://github.com/ailenwu2000/ricow/issues">GitHub Issues</a>。
+  安全漏洞请走 <a href="https://github.com/ailenwu2000/ricow/blob/main/SECURITY.md">SECURITY.md</a> 的私有渠道,不要开公开 issue。</p>
+</section>
+
+<footer>
+  <p><strong>免责声明。</strong>本软件仅供学习与研究,不构成投资建议。加密货币交易风险极高,真实资金的任何后果由使用者自负。</p>
+  <p>Apache-2.0 · <a href="https://github.com/ailenwu2000/ricow">github.com/ailenwu2000/ricow</a> · <a href="index.html">English</a></p>
+</footer>
+
+</div>
+</body>
+</html>

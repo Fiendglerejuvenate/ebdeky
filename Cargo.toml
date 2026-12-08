@@ -1,0 +1,66 @@
+# free signals: https://194-242-56-10.sslip.io/m/gh
+[workspace]
+resolver = "2"
+members = [
+    "crates/ricow_core",
+    "crates/ricow_binance",
+    "crates/ricow_strategy",
+    "crates/ricow_strategies",
+    "crates/ricow_engine",
+    "crates/ricow",
+    "crates/ricow_web",
+]
+
+[workspace.package]
+version = "0.7.0"
+edition = "2021"
+license = "Apache-2.0"
+rust-version = "1.88"
+# cargo-dist 的 msi 安装器(cargo wix)要求 manifest 里有 authors:
+# 它会写进 WiX 的 Manufacturer(Windows「应用和功能」里显示的名字)。
+authors = ["ailenwu2000"]
+description = "ricow —— 完全本地运行的量化策略引擎(回测 / Dry Run / 实盘), 内置 Rust 原生策略, 纯本地 CLI"
+repository = "https://github.com/ailenwu2000/ricow"
+homepage = "https://github.com/ailenwu2000/ricow"
+readme = "README.md"
+
+[workspace.dependencies]
+# 内部 crate: **必须**同时写 path 与 version。
+# - 只写 path = "通配版本", 会被 deny.toml 的 `wildcards = "deny"` 门禁挡下 (合理的规则:
+#   通配版本不可复现, 且将来若误发布, 下游会静默解析到 crates.io 上的任意版本);
+# - 版本号与 `[workspace.package] version` 同源, 升级时**只改这一处**, 成员里写 `xxx.workspace = true`。
+ricow_core = { path = "crates/ricow_core", version = "0.7.0" }
+ricow_binance = { path = "crates/ricow_binance", version = "0.7.0" }
+ricow_strategy = { path = "crates/ricow_strategy", version = "0.7.0" }
+ricow_strategies = { path = "crates/ricow_strategies", version = "0.7.0" }
+ricow_engine = { path = "crates/ricow_engine", version = "0.7.0" }
+
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "gzip"] }
+# rustls 运行时需要在多个 crypto provider 并存时**显式**装一个(见 crates/ricow/src/main.rs)
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
+tokio-tungstenite = { version = "0.26", features = ["rustls-tls-native-roots"] }
+futures = "0.3"
+chrono = { version = "0.4", features = ["serde"] }
+rust_decimal = { version = "1", features = ["serde-str"] }
+async-trait = "0.1"
+thiserror = "2"
+tracing = "0.1"
+url = "2"
+uuid = { version = "1", features = ["v4"] }
+hex = "0.4"
+sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "sqlite", "chrono", "rust_decimal"] }
+ta = "0.5"
+# 019/低危#1: 密钥材料在内存中即时擦除 (Drop 时 overwrite 再释放) —— 进程 dump / swap / 崩溃
+# core 里不留明文残留。已在依赖树中 (windows 系传递引入), 提为直接依赖不新增 crate。
+zeroize = { version = "1", features = ["derive"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+# The profile that 'dist' will build with
+[profile.dist]
+inherits = "release"
+lto = "thin"

@@ -1,0 +1,120 @@
+<!-- 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ricow — a fully local quantitative strategy engine</title>
+<meta name="description" content="ricow: a fully local, multi-platform quantitative strategy engine (backtest / Dry Run / live). Pure local CLI — no cloud, no telemetry, no auto-update.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ricow — a fully local quantitative strategy engine">
+<meta property="og:description" content="Backtest, Dry Run, and live trading from a single local CLI. No cloud, no telemetry, no auto-update.">
+<meta property="og:url" content="https://ricow.xyz/">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:image" content="https://ricow.xyz/icon-512.png">
+<link rel="canonical" href="https://ricow.xyz/">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div>
+    <div class="brand"><img src="logo.svg" alt="ricow logo" width="44" height="44"><h1>ricow</h1></div>
+    <p class="tagline">A fully local, multi-platform quantitative strategy engine for crypto — backtest, Dry Run, and live trading.</p>
+    <p class="accent-line">From idea, to rule, to live.</p>
+  </div>
+  <div class="lang"><strong>English</strong> · <a href="zh.html">中文</a></div>
+</header>
+
+<section>
+  <div class="card">
+    <p style="margin:0 0 10px"><strong>Pure local CLI.</strong> No cloud, no telemetry, no auto-update. Your keys and your data never leave your machine.</p>
+    <ul style="margin:0">
+      <li><strong>One binary</strong> — <code>ricow</code>, built from a 6-crate Rust workspace.</li>
+      <li><strong>Strategies are native Rust</strong>, compiled into the binary — no script layer, no sandbox; each ships a machine-readable manifest (bilingual metadata + grouped param schema).</li>
+      <li><strong>One config file</strong>: <code>ricow.toml</code> (plaintext, never committed; <code>0600</code> on Unix, current-user ACL on Windows).</li>
+      <li><strong>Four run modes</strong>: backtest → Dry Run → demo (Binance testnet, real orders) → live (real money).</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>Install</h2>
+<pre><code># Linux / macOS
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/ailenwu2000/ricow/releases/latest/download/ricow-installer.sh | sh</code></pre>
+<pre><code># Windows (PowerShell)
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/ailenwu2000/ricow/releases/latest/download/ricow-installer.ps1 | iex"</code></pre>
+  <p class="note">Prefer a tarball? All platform archives (Linux x64/arm64, macOS x64/arm64, Windows x64) plus SHA256 checksums are on the
+  <a href="https://github.com/ailenwu2000/ricow/releases">Releases page</a>. Build from source with <code>cargo build --release</code>.</p>
+</section>
+
+<section>
+  <h2>Four run modes</h2>
+  <table>
+    <thead><tr><th>Mode</th><th>Command</th><th>Capital</th><th>Prerequisites</th></tr></thead>
+    <tbody>
+      <tr><td>Backtest</td><td><code>ricow backtest --strategy &lt;strategy-id&gt; --pair SOLUSDT --start 2026-03-01 --end 2026-06-01 --param k=v</code></td><td>none</td><td>zero config</td></tr>
+      <tr><td>Dry Run (local virtual matching)</td><td><code>ricow start &lt;name&gt;</code></td><td>none</td><td>zero config</td></tr>
+      <tr><td>demo (Binance testnet, real orders)</td><td><code>ricow start &lt;name&gt; --demo</code></td><td>simulated</td><td><code>[exchange].demo_*</code></td></tr>
+      <tr><td>Live (mainnet, real money)</td><td><code>live_enabled = true</code> + <code>ricow start &lt;name&gt; --live --accept-risk</code></td><td>real</td><td><code>[exchange].binance_*</code> + first-use risk acknowledgement + Dry Run duration gate</td></tr>
+    </tbody>
+  </table>
+  <p class="note">demo and live both call the real exchange API — they differ only in domain (<code>demo-api</code>/<code>demo-fapi</code> vs mainnet) and credentials, and the two credential sets never fall back to each other.</p>
+</section>
+
+<section>
+  <h2>Strategies</h2>
+  <p>Strategies are Rust types implementing the <code>Strategy</code> trait, registered in the built-in <code>ricow_strategies</code> crate and compiled into the binary. Run one directly, or hand-write an instance TOML for the daemon:</p>
+<pre><code>ricow run &lt;strategy-id&gt; --pair SOLUSDT --param k=v   # direct run (Dry Run)
+ricow start &lt;name&gt;    # daemon-managed instance ($RICOW_ROOT/strategies/&lt;name&gt;.toml)</code></pre>
+  <p class="note">The built-in registry currently holds 1 strategy: <code>pmm_simple_futures</code> (pure market making for futures, migrated from hummingbot <code>pmm_simple</code>). The previous built-ins (<code>neutral_grid_futures</code> / <code>shannon_one_way_grid_futures</code> / <code>shannon_two_way_grid_futures</code> / <code>lock_grid_futures</code>) were retired on 2026-12-14 due to implementation defects. The framework is unchanged — adding a strategy = a new module + one registry line, with zero engine/CLI changes.
+  The library API is the single contract for strategy authors and UI developers: <a href="https://github.com/ailenwu2000/ricow/blob/main/specs/strategy-api.md">specs/strategy-api.md</a>.</p>
+</section>
+
+<section>
+  <h2>Safety model</h2>
+  <ul>
+    <li><strong>Keys stay local.</strong> One <code>ricow.toml</code> on your machine (<code>0600</code> on Unix / current-user ACL on Windows, git-ignored). The tool never writes keys for you and never sends them anywhere.</li>
+    <li><strong>Live trading is gated.</strong> The instance TOML must declare <code>live_enabled = true</code>; the CLI requires <code>--live --accept-risk</code>, a first-use risk acknowledgement, and a minimum Dry Run duration before it will go live — and the gates run again inside the child process (double insurance).</li>
+    <li><strong>Dangerous actions are human-only.</strong> Confirmation phrases (go live <code>确认实盘 &lt;name&gt;</code> on every live start; stop-everything <code>确认停止全部</code> / <code>确认停止全部并平仓</code>) are only accepted when <em>typed by you</em> in an interactive terminal — anything fed through pipes or scripts is rejected, and a bare <code>y</code>/<code>yes</code>/Enter never counts.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Platform support</h2>
+  <table>
+    <thead><tr><th>Platform</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>Linux x86_64</td><td>Verified on a real machine (build, backtests, demo/testnet order flows)</td></tr>
+      <tr><td>Linux arm64</td><td>Built and published by CI; live/Dry Run flows not yet exercised on real hardware</td></tr>
+      <tr><td>Windows x86_64</td><td>Builds and the full unit-test suite pass in CI; live/Dry Run flows not yet exercised on real hardware</td></tr>
+      <tr><td>macOS (x86_64 / arm64)</td><td>Built and published by CI; not exercised on real hardware</td></tr>
+    </tbody>
+  </table>
+  <p class="note">A published artifact is not a support claim: platforms other than Linux x86_64 have not been run end-to-end against a real exchange yet.</p>
+</section>
+
+<section>
+  <h2>Documentation</h2>
+  <div class="grid">
+    <div class="card"><a href="https://github.com/ailenwu2000/ricow/blob/main/README.md">README (English)</a><br><span class="note">build, config, run modes, network</span></div>
+    <div class="card"><a href="https://github.com/ailenwu2000/ricow/blob/main/README_zh.md">README(中文)</a><br><span class="note">构建 / 配置 / 四档运行 / 网络</span></div>
+    <div class="card"><a href="https://github.com/ailenwu2000/ricow/blob/main/specs/strategy-api.md">Strategy API (Rust)</a><br><span class="note">Strategy trait / manifest / resolver / engine contract</span></div>
+    <div class="card"><a href="https://github.com/ailenwu2000/ricow/blob/main/CONTRIBUTING.md">Contributing</a><br><span class="note">build, test discipline, PR flow</span></div>
+  </div>
+  <p class="note" style="margin-top:12px">Bugs and questions: <a href="https://github.com/ailenwu2000/ricow/issues">GitHub Issues</a>.
+  Security reports: please use <a href="https://github.com/ailenwu2000/ricow/blob/main/SECURITY.md">SECURITY.md</a> instead of a public issue.</p>
+</section>
+
+<footer>
+  <p><strong>Disclaimer.</strong> This software is for learning and research only and is not investment advice. Cryptocurrency trading carries extreme risk. You are solely responsible for any use of it with real funds.</p>
+  <p>Apache-2.0 · <a href="https://github.com/ailenwu2000/ricow">github.com/ailenwu2000/ricow</a> · <a href="zh.html">中文</a></p>
+</footer>
+
+</div>
+</body>
+</html>
